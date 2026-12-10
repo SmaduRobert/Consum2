@@ -42,6 +42,7 @@ input{width:80px;font:inherit;padding:6px;border-radius:8px;border:1px solid var
 <div class="row" style="margin-top:12px">
 <label>Factor corecție <input id="k" type="number" step="0.01" value="1.00"></label>
 <label>Eficiență VE <input id="ve" type="number" step="0.01" value="0.85"></label>
+<label>Cilindree (cm³) <input id="cc" type="number" step="1" value="999"></label>
 <label>Prag MAP tăiere (kPa) <input id="cut" type="number" step="1" value="0"></label>
 </div>
 <div id="dg" style="color:var(--mut);font-size:13px;margin:8px 0"></div>
@@ -49,8 +50,8 @@ input{width:80px;font:inherit;padding:6px;border-radius:8px;border:1px solid var
 <script>
 const $=id=>document.getElementById(id);
 const K=(()=>{try{return localStorage}catch(e){return null}})();
-try{if(K){$('k').value=K.getItem('k')||'1.00';$('ve').value=K.getItem('ve')||'0.85';$('cut').value=K.getItem('cut')||'0'}}catch(e){}
-['k','ve','cut'].forEach(i=>$(i).onchange=()=>{try{K&&K.setItem(i,$(i).value)}catch(e){}});
+try{if(K){$('k').value=K.getItem('k')||'1.00';$('ve').value=K.getItem('ve')||'0.85';$('cc').value=K.getItem('cc')||'999';$('cut').value=K.getItem('cut')||'0'}}catch(e){}
+['k','ve','cc','cut'].forEach(i=>$(i).onchange=()=>{try{K&&K.setItem(i,$(i).value)}catch(e){}});
 const B='-0000-1000-8000-00805f9b34fb';
 const SVC=['0000fff0'+B,'0000ffe0'+B,'000018f0'+B,'e7810a71-73ae-499d-8c15-faa9aef0c3f2','49535343-fe7d-4ae5-8fa9-9fafd205e455'];
 let hasThr=false,thrMin=100,step='',wch=null,buf='',res=null,dist=0,fuel=0,mode='',run=false;
@@ -110,9 +111,9 @@ async function loop(){
    const mp=pid(await cmd('010B'),'0B'),ia=pid(await cmd('010F'),'0F');
    if(mp)mapv=mp[0];
    if(mp&&rp){
-    const T=(ia?ia[0]-40:30)+273.15,rpm=(rp[0]*256+rp[1])/4,ve=parseFloat($('ve').value)||0.85;
+    const T=(ia?ia[0]-40:30)+273.15,rpm=(rp[0]*256+rp[1])/4,ve=parseFloat($('ve').value)||0.85,cc=parseFloat($('cc').value)||999;
     const rho=mp[0]*1000/(287*T);
-    gs=rho*ve*0.000999*rpm/120*1000/14.7;
+    gs=rho*ve*cc/1e6*rpm/120*1000/14.7;
    }
   }
   const now=performance.now(),dt=(now-last)/1000;last=now;
