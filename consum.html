@@ -102,12 +102,13 @@ $('cn').onclick=async()=>{
   step='inițializare';st('Inițializez...');
   for(const c of ['ATZ','ATE0','ATL0','ATS0','ATH0','ATSP0'])await cmd(c);
   await cmd('0100');
-  if(pid(await cmd('0110'),'10')){mode='MAF'}
+  if(pid(await cmd('015E'),'5E')){mode='FR'}
+  else if(pid(await cmd('0110'),'10')){mode='MAF'}
   else if(pid(await cmd('010B'),'0B')){mode='MAP'}
   else{st('Mașina nu raportează nici MAF, nici MAP: consumul nu se poate calcula. Merg doar turația și viteza.');mode=''}
   try{hasThr=!!pid(await cmd('0111'),'11')}catch(e){}
   try{navigator.wakeLock&&navigator.wakeLock.request('screen')}catch(e){}
-  newTrip();run=true;if(mode)st('Conectat. Metodă: '+mode+(mode==='MAP'?' (estimare, calibrează factorul)':''));
+  newTrip();run=true;if(mode)st('Conectat. Metodă: '+mode+(mode==='MAP'?' (estimare, calibrează factorul)':mode==='FR'?' (debit raportat de motor)':''));
   loop();
  }catch(e){const m=[e&&e.name,e&&e.message].filter(Boolean).join(': ')||String(e);st('Eroare la '+step+': '+m)}
 };
@@ -128,7 +129,9 @@ async function loop(){
   const rp=pid(await cmd('010C'),'0C'),sp=pid(await cmd('010D'),'0D');
   let th=null;if(hasThr){const t=pid(await cmd('0111'),'11');if(t)th=t[0]*100/255}
   let mapv=null,gs=null;
-  if(mode==='MAF'){const m=pid(await cmd('0110'),'10');if(m)gs=(m[0]*256+m[1])/100/fk().afr}
+  let fr=null;
+  if(mode==='FR'){const r=pid(await cmd('015E'),'5E');if(r)fr=(r[0]*256+r[1])/20}
+  else if(mode==='MAF'){const m=pid(await cmd('0110'),'10');if(m)gs=(m[0]*256+m[1])/100/fk().afr}
   else if(mode==='MAP'){
    const mp=pid(await cmd('010B'),'0B'),ia=pid(await cmd('010F'),'0F');
    if(mp)mapv=mp[0];
@@ -150,7 +153,8 @@ async function loop(){
   if(cut&&gs!==null)gs=0;
   $('dg').textContent='MAP '+(mapv===null?'—':mapv+' kPa')+' | clapetă '+(th===null?'—':th.toFixed(0)+'%')+' | tăiere '+(cut?'DA':'nu');
   let lh=null;
-  if(gs!==null){lh=gs*k*3600/fk().rho;fuel+=lh*dt/3600}
+  if(fr!==null){lh=fr*k;fuel+=lh*dt/3600}
+  else if(gs!==null){lh=gs*k*3600/fk().rho;fuel+=lh*dt/3600}
   dist+=v*dt/3600;
   lt.km+=v*dt/3600;if(lh!==null)lt.l+=lh*dt/3600;
   if(trips.length){const t=trips[trips.length-1];t.km=dist;t.l=fuel}
